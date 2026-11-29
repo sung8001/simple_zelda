@@ -2,13 +2,13 @@
 #include "../include/zelda_ui.h"
 
 extern void trigger_bokoblin_encounter(HeroState *hero);
+extern void trigger_guardian_encounter(HeroState *hero);
 
 static int g_last_key = 0;
 static struct timeval g_last_time;
 
 static int is_secret_path(int r, int c) {
-    // 입구(0,7) 아래로만 이어지는 단 하나의 외길 비밀 통로 (끝점: r=6, c=8 마스터소드)
-    if (c == 7 && r >= 1 && r <= 3) return 1;
+    if (c == 7 && r >= 2 && r <= 3) return 1;
     if (r == 3 && c == 8) return 1;
     if (c == 8 && r >= 4 && r <= 6) return 1;
     return 0;
@@ -32,11 +32,19 @@ static int is_valid_tile(int r, int c) {
     return 0;
 }
 
+static int is_hyrule_castle_tile(int r, int c) {
+    return (r >= 4 && r <= 6 && c >= 4 && c <= 6);
+}
+
 static void trigger_random_field_event(HeroState *hero) {
     int roll = rand() % 100;
     if (roll < 5) {
         hero->potion_inventory++;
         print_dialog_text("보물상자", "포션 +1 획득.");
+    } else if (is_hyrule_castle_tile(hero->pos_y, hero->pos_x)) {
+        if (roll < 25) {
+            trigger_guardian_encounter(hero);
+        }
     } else if (roll < 11) {
         trigger_bokoblin_encounter(hero);
     }
@@ -66,7 +74,22 @@ int process_hero_movement(HeroState *hero, int key_input) {
     else if (key_input == 'd' || key_input == 'D' || key_input == KEY_RIGHT) nx += step;
     else return 0;
 
-    if (is_valid_tile(ny, nx)) {
+    int mid_ok = 1;
+    if (step == 2) {
+        int mid_y = (hero->pos_y + ny) / 2;
+        int mid_x = (hero->pos_x + nx) / 2;
+        if (!is_valid_tile(mid_y, mid_x) || is_secret_path(mid_y, mid_x)) mid_ok = 0;
+    }
+    int cur_secret = is_secret_path(hero->pos_y, hero->pos_x);
+    int next_secret = is_secret_path(ny, nx);
+    int gate_ok = 1;
+    if (!cur_secret && next_secret) {
+        if (!(hero->pos_y == 2 && hero->pos_x == 6 && ny == 2 && nx == 7)) gate_ok = 0;
+    } else if (cur_secret && !next_secret) {
+        if (!(hero->pos_y == 2 && hero->pos_x == 7 && ny == 2 && nx == 6)) gate_ok = 0;
+    }
+
+    if (mid_ok && gate_ok && is_valid_tile(ny, nx)) {
         if (nx != hero->pos_x || ny != hero->pos_y) {
             hero->pos_x = nx;
             hero->pos_y = ny;

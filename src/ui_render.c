@@ -3,17 +3,17 @@
 #include <wchar.h>
 #include <locale.h>
 
-WINDOW *win_map = NULL;
+WINDOW* win_map = NULL;
 static int g_boss_pulse = 0;
 void toggle_map_pulse(void) { g_boss_pulse = !g_boss_pulse; }
 
-int get_display_width(const char *str) {
+int get_display_width(const char* str) {
     mbstate_t ps;
     memset(&ps, 0, sizeof(ps));
     wchar_t wc;
     size_t len;
     int width = 0;
-    const char *p = str;
+    const char* p = str;
     while ((len = mbrtowc(&wc, p, MB_CUR_MAX, &ps)) > 0 && len != (size_t)-1 && len != (size_t)-2) {
         int w = wcwidth(wc);
         width += (w > 0 ? w : 1);
@@ -22,7 +22,7 @@ int get_display_width(const char *str) {
     return width;
 }
 
-int get_centered_x(const char *text) {
+int get_centered_x(const char* text) {
     int col = getmaxx(stdscr);
     int x = (col - get_display_width(text)) / 2;
     return (x > 2) ? x : 2;
@@ -77,15 +77,15 @@ static void draw_title_decorations(void) {
     attroff(COLOR_PAIR(1));
 
     attron(COLOR_PAIR(6) | A_BOLD);
-    const char *footer = "(c) System Programming 001 Team 9 - 정우성 방민종";
+    const char* footer = "System Programming 001 Team 9 - 정우성 방민종";
     mvprintw(max_y - 2, get_centered_x(footer), "%s", footer);
     attroff(COLOR_PAIR(6) | A_BOLD);
 }
 
 int show_title_screen(void) {
-    const char *top_text = "T H E   L E G E N D   O F";
-    
-    const char *title_ascii[] = {
+    const char* top_text = "T H E   L E G E N D   O F";
+
+    const char* title_ascii[] = {
         "████████╗ ███████╗ ██╗      ██████╗    █████╗ ",
         "╚════███║ ██╔════╝ ██║      ██╔══██╗  ██╔══██╗",
         "   ███╔═╝ █████╗   ██║      ██║  ██║  ███████║",
@@ -94,10 +94,10 @@ int show_title_screen(void) {
         "╚═══════╝ ╚══════╝ ╚══════╝ ╚═════╝   ╚═╝  ╚═╝"
     };
     int title_lines = sizeof(title_ascii) / sizeof(title_ascii[0]);
-    const char *sub_title = "근데 이제 쓸모없는 것을 너무 줄인";
-    const char *divider = "──────────────────────────────────────────────────";
-    const char *menu_options[] = { "새 게임", "조작법 및 게임 방법", "종료" };
-    int num_options = 3;
+    const char* sub_title = "근데 이제 쓸모없는 것을 너무 줄인";
+    const char* divider = "──────────────────────────────────────────────────";
+    const char* menu_options[] = { "처음부터", "이어하기", "게임 방법", "명예의 전당", "종료" };
+    int num_options = 5;
     int highlight = 0;
 
     while (1) {
@@ -120,15 +120,29 @@ int show_title_screen(void) {
 
         draw_title_decorations();
 
-        int menu_start_y = 15;
+        int box_w = 24;
+        int box_x = (getmaxx(stdscr) - box_w) / 2;
+        int box_y = 15;
+
+        attron(COLOR_PAIR(6));
+        mvprintw(box_y, box_x, "╭──────────────────────╮");
         for (int i = 0; i < num_options; i++) {
-            int x = get_centered_x(menu_options[i]);
+            mvprintw(box_y + 1 + i, box_x, "│                      │");
+        }
+        mvprintw(box_y + 1 + num_options, box_x, "╰──────────────────────╯");
+        attroff(COLOR_PAIR(6));
+
+        for (int i = 0; i < num_options; i++) {
+            int row_y = box_y + 1 + i;
             if (i == highlight) {
-                attron(COLOR_PAIR(5) | A_BOLD);
-                mvprintw(menu_start_y + (i * 2), x - 4, "➤ %s  ", menu_options[i]);
-                attroff(COLOR_PAIR(5) | A_BOLD);
-            } else {
-                mvprintw(menu_start_y + (i * 2), x, "%s", menu_options[i]);
+                attron(COLOR_PAIR(4) | A_REVERSE | A_BOLD);
+                mvprintw(row_y, box_x + 2, "  ➤ %-16s", menu_options[i]);
+                attroff(COLOR_PAIR(4) | A_REVERSE | A_BOLD);
+            }
+            else {
+                attron(COLOR_PAIR(6));
+                mvprintw(row_y, box_x + 2, "    %-16s", menu_options[i]);
+                attroff(COLOR_PAIR(6));
             }
         }
         refresh();
@@ -136,16 +150,18 @@ int show_title_screen(void) {
         int ch = getch();
         if (ch == KEY_UP || ch == 'w' || ch == 'W') {
             highlight = (highlight - 1 + num_options) % num_options;
-        } else if (ch == KEY_DOWN || ch == 's' || ch == 'S') {
+        }
+        else if (ch == KEY_DOWN || ch == 's' || ch == 'S') {
             highlight = (highlight + 1) % num_options;
-        } else if (ch == '\n' || ch == ' ') {
+        }
+        else if (ch == '\n' || ch == ' ') {
             return highlight;
         }
     }
 }
 
 void show_how_to_play(void) {
-    const char *lines[] = {
+    const char* lines[] = {
         "조작법",
         "WASD : 이동  |  E : 상태창  |  ESC : 메뉴",
         "",
@@ -165,12 +181,13 @@ void show_how_to_play(void) {
             attron(COLOR_PAIR(4) | A_BOLD);
             mvprintw(start_y + i, get_centered_x(lines[i]), "%s", lines[i]);
             attroff(COLOR_PAIR(4) | A_BOLD);
-        } else {
+        }
+        else {
             mvprintw(start_y + i, get_centered_x(lines[i]), "%s", lines[i]);
         }
     }
 
-    const char *exit_msg = "[ 아무 키나 눌러 돌아가기 ]";
+    const char* exit_msg = "[ 아무 키나 눌러 돌아가기 ]";
     attron(COLOR_PAIR(1) | A_BOLD);
     mvprintw(start_y + num_lines + 2, get_centered_x(exit_msg), "%s", exit_msg);
     attroff(COLOR_PAIR(1) | A_BOLD);
@@ -179,29 +196,31 @@ void show_how_to_play(void) {
     getch();
 }
 
-void input_hero_name(char *out_name, size_t max_len) {
+void input_hero_name(char* out_name, size_t max_len) {
     int max_y, max_x;
     getmaxyx(stdscr, max_y, max_x);
-    WINDOW *win = newwin(6, 46, (max_y - 6) / 2, (max_x - 46) / 2);
+    WINDOW* win = newwin(6, 46, (max_y - 6) / 2, (max_x - 46) / 2);
     keypad(win, TRUE);
     curs_set(1);
 
-    char buf[MAX_NAME_LEN] = {0};
+    char buf[MAX_NAME_LEN] = { 0 };
     size_t len = 0;
 
     while (1) {
         wclear(win);
         box(win, 0, 0);
-        mvwprintw(win, 1, 3, "용사 이름 (미입력 시 Link)");
+        mvwprintw(win, 1, 3, "이름");
         mvwprintw(win, 3, 3, "> %s_", buf);
         wrefresh(win);
 
         int ch = wgetch(win);
         if (ch == '\n' || ch == '\r') {
             break;
-        } else if ((ch == KEY_BACKSPACE || ch == 127 || ch == '\b') && len > 0) {
+        }
+        else if ((ch == KEY_BACKSPACE || ch == 127 || ch == '\b') && len > 0) {
             buf[--len] = '\0';
-        } else if (ch >= 33 && ch <= 126 && len + 1 < max_len) {
+        }
+        else if (ch >= 33 && ch <= 126 && len + 1 < max_len) {
             buf[len++] = (char)ch;
             buf[len] = '\0';
         }
@@ -212,24 +231,43 @@ void input_hero_name(char *out_name, size_t max_len) {
 
     if (len == 0) {
         strncpy(out_name, "Link", max_len - 1);
-    } else {
+    }
+    else {
         strncpy(out_name, buf, max_len - 1);
     }
     out_name[max_len - 1] = '\0';
 }
 
-int prompt_yes_no_dialog(const char *speaker, const char *msg) {
+int prompt_yes_no_dialog(const char* speaker, const char* msg) {
     int max_y, max_x;
     getmaxyx(stdscr, max_y, max_x);
-    WINDOW *dlg = newwin(6, 62, (max_y - 6) / 2, (max_x - 62) / 2);
+    int w = 62;
+    int h = 6;
+    WINDOW* dlg = newwin(h, w, (max_y - h) / 2, (max_x - w) / 2);
     keypad(dlg, TRUE);
+
+    char spk_buf[64];
+    if (strcmp(speaker, "!") == 0) {
+        snprintf(spk_buf, sizeof(spk_buf), "[ ! ]");
+    }
+    else {
+        snprintf(spk_buf, sizeof(spk_buf), "[ %s ]", speaker);
+    }
+
+    const char* choices = (strstr(msg, "마스터소드") != NULL ? "[ Y: 뽑기 ]   [ N: 두기 ]" : "[ Y: 진입 ]   [ N: 취소 ]");
+    int msg_x = (w - get_display_width(msg)) / 2;
+    if (msg_x < 2) msg_x = 2;
+    int choices_x = (w - get_display_width(choices)) / 2;
+    if (choices_x < 2) choices_x = 2;
 
     wclear(dlg);
     box(dlg, 0, 0);
-    mvwprintw(dlg, 1, 2, "[%s]", speaker);
-    mvwprintw(dlg, 2, 4, "%s", msg);
     wattron(dlg, COLOR_PAIR(4) | A_BOLD);
-    mvwprintw(dlg, 4, 18, "[ Y: 진행 ]   [ N: 취소 ]");
+    mvwprintw(dlg, 1, 2, "%s", spk_buf);
+    wattroff(dlg, COLOR_PAIR(4) | A_BOLD);
+    mvwprintw(dlg, 2, msg_x, "%s", msg);
+    wattron(dlg, COLOR_PAIR(4) | A_BOLD);
+    mvwprintw(dlg, 4, choices_x, "%s", choices);
     wattroff(dlg, COLOR_PAIR(4) | A_BOLD);
     wrefresh(dlg);
 
@@ -238,16 +276,17 @@ int prompt_yes_no_dialog(const char *speaker, const char *msg) {
         if (ch == 'y' || ch == 'Y' || ch == '\n' || ch == '\r') {
             delwin(dlg);
             return 1;
-        } else if (ch == 'n' || ch == 'N' || ch == 27) {
+        }
+        else if (ch == 'n' || ch == 'N' || ch == 27) {
             delwin(dlg);
             return 0;
         }
     }
 }
 
-static const char *get_region_name(int r, int c) {
+static const char* get_region_name(int r, int c) {
     if (r >= 4 && r <= 6 && c >= 4 && c <= 6) return "하이랄 성";
-    else if ((c == 7 && r >= 1 && r <= 3) || (r == 3 && c == 8) || (c == 8 && r >= 4 && r <= 6)) return "비밀의 길";
+    else if ((c == 7 && r >= 2 && r <= 3) || (r == 3 && c == 8) || (c == 8 && r >= 4 && r <= 6)) return "미로의 숲";
     else if (r <= 2 && c <= 2) return "겔드 사막";
     else if (r <= 2 && c >= 4 && c <= 6) return "시작의 대지";
     else if (r <= 2 && c >= 7 && c <= 10) return "리토의 마을";
@@ -256,7 +295,7 @@ static const char *get_region_name(int r, int c) {
     return "하이랄 대지";
 }
 
-void render_dashboard(const HeroState *hero) {
+void render_dashboard(const HeroState* hero) {
     int screen_y, screen_x;
     getmaxyx(stdscr, screen_y, screen_x);
 
@@ -271,11 +310,12 @@ void render_dashboard(const HeroState *hero) {
     }
 
     werase(win_map);
+    touchwin(win_map);
     box(win_map, 0, 0);
 
-    const char *current_region = get_region_name(hero->pos_y, hero->pos_x);
-    mvwprintw(win_map, 0, 2, " [ %s ] HP:%d/%d | ATK:%d | 포션:%d | %d점 ", 
-              current_region, hero->current_hp, hero->max_hp, hero->attack_power, hero->potion_inventory, hero->total_score);
+    const char* current_region = get_region_name(hero->pos_y, hero->pos_x);
+    mvwprintw(win_map, 0, 2, " [ %s ] HP:%d/%d | ATK:%d | 포션:%d | %d점 ",
+        current_region, hero->current_hp, hero->max_hp, hero->attack_power, hero->potion_inventory, hero->total_score);
 
     int win_h, win_w;
     getmaxyx(win_map, win_h, win_w);
@@ -302,7 +342,7 @@ void render_dashboard(const HeroState *hero) {
                 continue;
             }
 
-            // 4대 보스 반짝임 (✨ 복원)
+            // 4대 보스 반짝임
             if (r == 0 && c == 0) {
                 mvwprintw(win_map, dy, dx, hero->boss_slain[0] ? "💀" : (g_boss_pulse ? "✨" : "⚡"));
                 continue;
@@ -349,14 +389,14 @@ void render_dashboard(const HeroState *hero) {
                 else mvwprintw(win_map, dy, dx, "💨");
                 continue;
             }
-            // 4. 조라의 마을 (파랑/흰색 톤 통일, 붉은 산호 제거)
+            // 4. 조라의 마을 (파랑/흰색 톤 통일)
             if (r >= 8 && r <= 10 && c <= 2) {
                 if (r == 8 && c == 1) mvwprintw(win_map, dy, dx, "🐚");
                 else if (r == 9 && c == 1) mvwprintw(win_map, dy, dx, "⛲");
                 else mvwprintw(win_map, dy, dx, "🌊");
                 continue;
             }
-            // 5. 데스마운틴 (회색 바위 톤 통일, 온천/주황타일 제거)
+            // 5. 데스마운틴 (회색 바위 톤 통일)
             if (r >= 8 && r <= 10 && c >= 8 && c <= 10) {
                 if (r == 8 && c == 8) mvwprintw(win_map, dy, dx, "🌋");
                 else mvwprintw(win_map, dy, dx, "🪨");
@@ -369,7 +409,7 @@ void render_dashboard(const HeroState *hero) {
                 continue;
             }
 
-            // 외곽 연결 길 (단순하고 깔끔한 경계)
+            // 외곽 연결 길
             if (r == 3 && c == 5) { mvwprintw(win_map, dy, dx, "🌿"); continue; }
             if (r == 0 && c == 3) { mvwprintw(win_map, dy, dx, "🟨"); continue; }
             if (r == 0 && (c == 7 || c == 8 || c == 9)) {
@@ -397,43 +437,32 @@ void render_dashboard(const HeroState *hero) {
 }
 
 int show_esc_menu(void) {
-    int max_y, max_x;
-    getmaxyx(stdscr, max_y, max_x);
-    WINDOW *pop = newwin(11, 38, (max_y - 11) / 2, (max_x - 38) / 2);
-    keypad(pop, TRUE);
-
-    const char *opts[] = { "계속하기", "조작법 및 게임 방법", "메인으로" };
-    int highlight = 0;
-
+    const char* items[] = { "계속하기", "저장하기", "메인 메뉴로", "게임 종료" };
+    int count = 4, sel = 0, sy, sx;
+    getmaxyx(stdscr, sy, sx);
+    WINDOW* w = newwin(12, 34, (sy - 12) / 2, (sx - 34) / 2);
+    keypad(w, TRUE);
     while (1) {
-        wclear(pop);
-        box(pop, 0, 0);
-        mvwprintw(pop, 1, (38 - get_display_width("메뉴")) / 2, "메뉴");
-        mvwprintw(pop, 2, 2, "──────────────────────────────────");
-
-        for (int i = 0; i < 3; i++) {
-            if (i == highlight) {
-                wattron(pop, COLOR_PAIR(5) | A_BOLD);
-                mvwprintw(pop, 4 + i * 2, 7, "➤ %s", opts[i]);
-                wattroff(pop, COLOR_PAIR(5) | A_BOLD);
-            } else {
-                mvwprintw(pop, 4 + i * 2, 9, "%s", opts[i]);
-            }
+        werase(w); box(w, 0, 0);
+        mvwprintw(w, 1, 11, "[ 일시 정지 ]");
+        for (int i = 0; i < count; i++) {
+            if (i == sel) wattron(w, A_REVERSE | A_BOLD);
+            mvwprintw(w, 3 + i * 2, 10, " %s ", items[i]);
+            if (i == sel) wattroff(w, A_REVERSE | A_BOLD);
         }
-        wrefresh(pop);
-
-        int ch = wgetch(pop);
-        if (ch == KEY_UP || ch == 'w' || ch == 'W') highlight = (highlight - 1 + 3) % 3;
-        else if (ch == KEY_DOWN || ch == 's' || ch == 'S') highlight = (highlight + 1) % 3;
-        else if (ch == 27) { delwin(pop); return 0; }
-        else if (ch == '\n' || ch == ' ') { delwin(pop); return highlight; }
+        wrefresh(w);
+        int ch = wgetch(w);
+        if (ch == KEY_UP || ch == 'w' || ch == 'W') sel = (sel - 1 + count) % count;
+        else if (ch == KEY_DOWN || ch == 's' || ch == 'S') sel = (sel + 1) % count;
+        else if (ch == 27) { delwin(w); return 0; }
+        else if (ch == 10 || ch == 13 || ch == KEY_ENTER) { delwin(w); return sel; }
     }
 }
 
-void show_inventory_menu(const HeroState *hero) {
+void show_inventory_menu(const HeroState* hero) {
     int max_y, max_x;
     getmaxyx(stdscr, max_y, max_x);
-    WINDOW *inv = newwin(16, 48, (max_y - 16) / 2, (max_x - 48) / 2);
+    WINDOW* inv = newwin(16, 48, (max_y - 16) / 2, (max_x - 48) / 2);
     keypad(inv, TRUE);
 
     wclear(inv);
@@ -458,14 +487,16 @@ void show_inventory_menu(const HeroState *hero) {
         if (ch == 'e' || ch == 'E' || ch == 27) break;
     }
     delwin(inv);
+    clear();
+    refresh();
 }
 
-void print_dialog_text(const char *speaker, const char *msg) {
+void print_dialog_text(const char* speaker, const char* msg) {
     int max_y, max_x;
     getmaxyx(stdscr, max_y, max_x);
     int w = 54;
     int h = 7;
-    WINDOW *dlg = newwin(h, w, (max_y - h) / 2, (max_x - w) / 2);
+    WINDOW* dlg = newwin(h, w, (max_y - h) / 2, (max_x - w) / 2);
     wtimeout(dlg, 400);
 
     char spk_buf[64];
@@ -493,7 +524,7 @@ void print_dialog_text(const char *speaker, const char *msg) {
         wrefresh(dlg);
 
         int ch = wgetch(dlg);
-        if (ch == ' ') break;
+        if (ch == '\n' || ch == '\r' || ch == ' ') break;
         blink = !blink;
     }
 
