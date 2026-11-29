@@ -4,6 +4,8 @@
 #include <locale.h>
 
 WINDOW *win_map = NULL;
+static int g_boss_pulse = 0;
+void toggle_map_pulse(void) { g_boss_pulse = !g_boss_pulse; }
 
 int get_display_width(const char *str) {
     mbstate_t ps;
@@ -245,6 +247,7 @@ int prompt_yes_no_dialog(const char *speaker, const char *msg) {
 
 static const char *get_region_name(int r, int c) {
     if (r >= 4 && r <= 6 && c >= 4 && c <= 6) return "하이랄 성";
+    else if ((c == 7 && r >= 1 && r <= 3) || (r == 3 && c == 8) || (c == 8 && r >= 4 && r <= 6)) return "비밀의 길";
     else if (r <= 2 && c <= 2) return "겔드 사막";
     else if (r <= 2 && c >= 4 && c <= 6) return "시작의 대지";
     else if (r <= 2 && c >= 7 && c <= 10) return "리토의 마을";
@@ -254,16 +257,20 @@ static const char *get_region_name(int r, int c) {
 }
 
 void render_dashboard(const HeroState *hero) {
-    clear();
-    refresh();
-
     int screen_y, screen_x;
     getmaxyx(stdscr, screen_y, screen_x);
 
-    if (win_map) delwin(win_map);
-    win_map = newwin(screen_y - 2, screen_x - 4, 1, 2);
+    static int prev_y = -1, prev_x = -1;
+    if (!win_map || prev_y != screen_y || prev_x != screen_x) {
+        if (win_map) delwin(win_map);
+        clear();
+        refresh();
+        win_map = newwin(screen_y - 2, screen_x - 4, 1, 2);
+        prev_y = screen_y;
+        prev_x = screen_x;
+    }
 
-    wclear(win_map);
+    werase(win_map);
     box(win_map, 0, 0);
 
     const char *current_region = get_region_name(hero->pos_y, hero->pos_x);
@@ -295,56 +302,92 @@ void render_dashboard(const HeroState *hero) {
                 continue;
             }
 
-            if (r == 0 && c == 0) { mvwprintw(win_map, dy, dx, hero->boss_slain[0] ? "💀" : "⚡"); continue; }
-            if (r == 10 && c == 0) { mvwprintw(win_map, dy, dx, hero->boss_slain[1] ? "💀" : "💧"); continue; }
-            if (r == 10 && c == 10) { mvwprintw(win_map, dy, dx, hero->boss_slain[2] ? "💀" : "🔥"); continue; }
-            if (r == 0 && c == 10) { mvwprintw(win_map, dy, dx, hero->boss_slain[3] ? "💀" : "🌀"); continue; }
-            if (r == 0 && c == 7) { mvwprintw(win_map, dy, dx, hero->has_master_sword ? "💨" : "🗡️"); continue; }
+            // 4대 보스 반짝임 (✨ 복원)
+            if (r == 0 && c == 0) {
+                mvwprintw(win_map, dy, dx, hero->boss_slain[0] ? "💀" : (g_boss_pulse ? "✨" : "⚡"));
+                continue;
+            }
+            if (r == 10 && c == 0) {
+                mvwprintw(win_map, dy, dx, hero->boss_slain[1] ? "💀" : (g_boss_pulse ? "✨" : "💧"));
+                continue;
+            }
+            if (r == 10 && c == 10) {
+                mvwprintw(win_map, dy, dx, hero->boss_slain[2] ? "💀" : (g_boss_pulse ? "✨" : "🔥"));
+                continue;
+            }
+            if (r == 0 && c == 10) {
+                mvwprintw(win_map, dy, dx, hero->boss_slain[3] ? "💀" : (g_boss_pulse ? "✨" : "🌀"));
+                continue;
+            }
+            if (r == 6 && c == 8) {
+                if (!hero->has_master_sword) {
+                    mvwprintw(win_map, dy, dx, "🗡️");
+                    continue;
+                }
+            }
             if (r == 5 && c == 5) { mvwprintw(win_map, dy, dx, "🏰"); continue; }
 
+            // 1. 겔드 사막 (노랑/초록 톤 통일)
             if (r <= 2 && c <= 2) {
-                if (r == 0 && c == 1) mvwprintw(win_map, dy, dx, "🟨");
-                else if (r == 0 && c == 2) mvwprintw(win_map, dy, dx, "🌴");
-                else if (r == 1 && c == 0) mvwprintw(win_map, dy, dx, "🌵");
+                if (r == 0 && c == 2) mvwprintw(win_map, dy, dx, "🌴");
+                else if (r == 2 && c == 1) mvwprintw(win_map, dy, dx, "🌵");
                 else mvwprintw(win_map, dy, dx, "🟨");
                 continue;
             }
+            // 2. 시작의 대지 (초록 톤 통일)
             if (r <= 2 && c >= 4 && c <= 6) {
-                if (r == 0 && c == 4) mvwprintw(win_map, dy, dx, "🌸");
-                else if (r == 0 && c == 5) mvwprintw(win_map, dy, dx, "🌿");
-                else if (r == 0 && c == 6) mvwprintw(win_map, dy, dx, "🌲");
+                if (r == 0 && c == 6) mvwprintw(win_map, dy, dx, "🌲");
                 else if (r == 1 && c == 5) mvwprintw(win_map, dy, dx, "🏡");
                 else mvwprintw(win_map, dy, dx, "🌿");
                 continue;
             }
+            // 3. 리토의 마을 (하늘/흰색 톤 통일)
             if (r <= 2 && c >= 8 && c <= 10) {
-                if (r == 1 && c == 9) mvwprintw(win_map, dy, dx, "✨");
+                if (r == 0 && c == 9) mvwprintw(win_map, dy, dx, "☁️");
+                else if (r == 1 && c == 9) mvwprintw(win_map, dy, dx, "🪶");
+                else if (r == 2 && c == 10) mvwprintw(win_map, dy, dx, "☁️");
                 else mvwprintw(win_map, dy, dx, "💨");
                 continue;
             }
+            // 4. 조라의 마을 (파랑/흰색 톤 통일, 붉은 산호 제거)
             if (r >= 8 && r <= 10 && c <= 2) {
-                if (r == 8 && c == 1) mvwprintw(win_map, dy, dx, "🌴");
+                if (r == 8 && c == 1) mvwprintw(win_map, dy, dx, "🐚");
                 else if (r == 9 && c == 1) mvwprintw(win_map, dy, dx, "⛲");
                 else mvwprintw(win_map, dy, dx, "🌊");
                 continue;
             }
+            // 5. 데스마운틴 (회색 바위 톤 통일, 온천/주황타일 제거)
             if (r >= 8 && r <= 10 && c >= 8 && c <= 10) {
                 if (r == 8 && c == 8) mvwprintw(win_map, dy, dx, "🌋");
                 else mvwprintw(win_map, dy, dx, "🪨");
                 continue;
             }
+            // 6. 하이랄 성 (중앙)
             if (r >= 4 && r <= 6 && c >= 4 && c <= 6) {
                 if (r == 5 && (c == 4 || c == 6)) mvwprintw(win_map, dy, dx, "🟥");
                 else mvwprintw(win_map, dy, dx, "🏛");
                 continue;
             }
 
+            // 외곽 연결 길 (단순하고 깔끔한 경계)
             if (r == 3 && c == 5) { mvwprintw(win_map, dy, dx, "🌿"); continue; }
             if (r == 0 && c == 3) { mvwprintw(win_map, dy, dx, "🟨"); continue; }
-            if (r == 0 && (c == 8 || c == 9)) { mvwprintw(win_map, dy, dx, "💨"); continue; }
-            if (c == 0 && r >= 3 && r <= 7) { mvwprintw(win_map, dy, dx, (r <= 5) ? "🌵" : "🌊"); continue; }
-            if (r == 10 && c >= 3 && c <= 7) { mvwprintw(win_map, dy, dx, (c <= 5) ? "🌊" : "🪨"); continue; }
-            if (c == 10 && r >= 3 && r <= 7) { mvwprintw(win_map, dy, dx, (r >= 6) ? "🪨" : "💨"); continue; }
+            if (r == 0 && (c == 7 || c == 8 || c == 9)) {
+                mvwprintw(win_map, dy, dx, (c == 8) ? "☁️" : "💨");
+                continue;
+            }
+            if (c == 0 && r >= 3 && r <= 7) {
+                mvwprintw(win_map, dy, dx, (r <= 5) ? "🟨" : "🌊");
+                continue;
+            }
+            if (r == 10 && c >= 3 && c <= 7) {
+                mvwprintw(win_map, dy, dx, (c <= 5) ? "🌊" : "🪨");
+                continue;
+            }
+            if (c == 10 && r >= 3 && r <= 7) {
+                mvwprintw(win_map, dy, dx, (r <= 5) ? "💨" : "🪨");
+                continue;
+            }
 
             mvwprintw(win_map, dy, dx, "  ");
         }

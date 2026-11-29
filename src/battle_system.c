@@ -276,7 +276,7 @@ void attempt_master_sword_trial(HeroState *hero) {
     );
 
     if (!try_pull) {
-        hero->pos_y = 1;
+        hero->pos_x = 8; hero->pos_y = 5;
         return;
     }
 
@@ -287,7 +287,7 @@ void attempt_master_sword_trial(HeroState *hero) {
         print_dialog_text("마스터소드", "획득! (공격력 +40, +1500점)");
     } else {
         hero->current_hp -= 30;
-        hero->pos_y = 1;
+        hero->pos_x = 8; hero->pos_y = 5;
         print_dialog_text("마스터소드", "조건 미달! (HP -30)");
         if (hero->current_hp <= 0) handle_permadeath(hero);
     }

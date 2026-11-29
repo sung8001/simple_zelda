@@ -7,6 +7,7 @@ extern void trigger_boss_encounter(HeroState *hero, int boss_idx);
 extern void attempt_master_sword_trial(HeroState *hero);
 extern void trigger_final_ganon_battle(HeroState *hero);
 extern void execute_binary_save(const HeroState *hero, int slot_index);
+extern void toggle_map_pulse(void);
 
 static HeroState g_hero;
 static char g_server_ip[64] = {0};
@@ -201,7 +202,7 @@ int main(int argc, char *argv[]) {
 
             render_dashboard(&g_hero);
 
-            if (g_hero.pos_y == 0 && g_hero.pos_x == 7 && !g_hero.has_master_sword) {
+            if (g_hero.pos_y == 6 && g_hero.pos_x == 8 && !g_hero.has_master_sword) {
                 attempt_master_sword_trial(&g_hero);
                 if (g_hero.current_hp <= 0) break;
                 continue;
@@ -235,7 +236,13 @@ int main(int argc, char *argv[]) {
 
             if (g_hero.current_hp <= 0) break;
 
+            timeout(450);
             key = getch();
+            timeout(-1);
+            if (key == ERR) {
+                toggle_map_pulse();
+                continue;
+            }
 
             if (key == 27) {
                 int menu_sel = show_esc_menu();
