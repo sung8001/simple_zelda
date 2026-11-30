@@ -2,19 +2,19 @@ CC = gcc
 CFLAGS = -Wall -Wextra -std=c99 -D_XOPEN_SOURCE=700
 LIBS = -lncursesw
 
-SRC = src/main.c src/ui_render.c src/battle_system.c src/map_engine.c src/save_manager.c
-HEADERS = include/zelda_game.h include/zelda_ui.h include/zelda_net.h
+SRC = src/main.c src/ui.c src/battle.c src/map.c src/save.c
+HEADERS = include/game.h include/ui.h include/net.h
 
-TARGETS = zelda_game zelda_rank_server
+TARGETS = 2Dzelda rank_server
 
 all: $(TARGETS)
 
-zelda_game: $(SRC) $(HEADERS)
+2Dzelda: $(SRC) $(HEADERS)
 	@mkdir -p saves
-	$(CC) $(CFLAGS) -o zelda_game $(SRC) $(LIBS)
+	$(CC) $(CFLAGS) -o 2Dzelda $(SRC) $(LIBS)
 
-zelda_rank_server: server/rank_server.c $(HEADERS)
-	$(CC) $(CFLAGS) -o zelda_rank_server server/rank_server.c
+rank_server: server/rankserver.c $(HEADERS)
+	$(CC) $(CFLAGS) -o rank_server server/rankserver.c
 
 clean:
-	rm -f $(TARGETS) saves/*.bin
+	rm -f $(TARGETS) zelda_game saves/*.bin
